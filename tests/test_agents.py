@@ -6,9 +6,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from tutorial_gen.agents import extract_script
 from tutorial_gen.agents.researcher import _extract_feature_type, researcher_node
+from tutorial_gen.agents.script_fixer import script_fixer_node
+from tutorial_gen.agents.script_generator import script_generator_node
 from tutorial_gen.agents.writer import writer_node
-from tutorial_gen.agents.script_generator import _extract_script, script_generator_node
 from tutorial_gen.state import Feature
 
 
@@ -68,12 +70,12 @@ async def test_researcher_node():
 
 def test_extract_script_from_code_block():
     text = "Here is the script:\n```bash\necho hello\n```\nDone."
-    assert _extract_script(text) == "echo hello"
+    assert extract_script(text) == "echo hello"
 
 
 def test_extract_script_plain():
     text = "echo hello"
-    assert _extract_script(text) == "echo hello"
+    assert extract_script(text) == "echo hello"
 
 
 # -- Writer tests ------------------------------------------------------------
@@ -108,3 +110,28 @@ async def test_script_generator_node():
 
     assert "#!/bin/bash" in result["tutorial_script"]
     assert result["tutorial_script_filename"] == "demo.sh"
+
+
+# -- Script fixer tests -----------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_script_fixer_node():
+    mock_response = MagicMock()
+    mock_response.content = "```bash\n#!/bin/bash\necho fixed\n```"
+
+    mock_llm = AsyncMock()
+    mock_llm.ainvoke = AsyncMock(return_value=mock_response)
+
+    state = _make_state(
+        tutorial_script="#!/bin/bash\necho broken",
+        validation_output="Error: command not found",
+        fix_attempts=0,
+    )
+
+    with patch("tutorial_gen.agents.script_fixer.ChatAnthropic", return_value=mock_llm):
+        result = await script_fixer_node(state)
+
+    assert result["fix_attempts"] == 1
+    assert result["validation_passed"] is False
+    assert "#!/bin/bash" in result["tutorial_script"]
+    assert "echo fixed" in result["tutorial_script"]

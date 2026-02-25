@@ -2,21 +2,12 @@
 
 from __future__ import annotations
 
-import re
-
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
+from tutorial_gen.agents import extract_script
 from tutorial_gen.prompts.script_fixer import FIXER_SYSTEM_PROMPT, FIXER_USER_PROMPT
 from tutorial_gen.state import PipelineState
-
-
-def _extract_script(text: str) -> str:
-    """Extract script content from markdown code blocks if present."""
-    match = re.search(r"```(?:bash|sh|python)\n(.*?)```", text, re.DOTALL)
-    if match:
-        return match.group(1).strip()
-    return text.strip()
 
 
 async def script_fixer_node(state: PipelineState) -> dict:
@@ -35,7 +26,7 @@ async def script_fixer_node(state: PipelineState) -> dict:
     ])
 
     raw = response.content if isinstance(response.content, str) else str(response.content)
-    fixed_script = _extract_script(raw)
+    fixed_script = extract_script(raw)
     fix_attempts = state.get("fix_attempts", 0) + 1
 
     return {

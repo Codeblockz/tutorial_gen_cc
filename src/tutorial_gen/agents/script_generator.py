@@ -2,26 +2,15 @@
 
 from __future__ import annotations
 
-import re
-
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
+from tutorial_gen.agents import extract_script
 from tutorial_gen.prompts.script_generator import (
     SCRIPT_GEN_SYSTEM_PROMPT,
     SCRIPT_GEN_USER_PROMPT,
 )
 from tutorial_gen.state import PipelineState
-
-
-def _extract_script(text: str) -> str:
-    """Extract script content from markdown code blocks if present."""
-    # Try to extract from ```bash or ```sh code blocks
-    match = re.search(r"```(?:bash|sh)\n(.*?)```", text, re.DOTALL)
-    if match:
-        return match.group(1).strip()
-    # If no code block, treat the whole response as the script
-    return text.strip()
 
 
 def _get_script_filename(feature_type: str) -> str:
@@ -54,7 +43,7 @@ async def script_generator_node(state: PipelineState) -> dict:
     ])
 
     raw = response.content if isinstance(response.content, str) else str(response.content)
-    script = _extract_script(raw)
+    script = extract_script(raw)
     filename = _get_script_filename(feature_type)
 
     return {
