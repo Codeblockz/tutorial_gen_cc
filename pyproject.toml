@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tutorial-gen"
+version = "0.1.0"
+description = "LangGraph multi-agent system that monitors Claude Code's CHANGELOG and generates validated tutorials"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=1.0.7",
+    "langgraph-checkpoint-sqlite>=2.0.0",
+    "langchain-anthropic>=0.3.12",
+    "langchain-core>=0.3.29",
+    "httpx>=0.27.0",
+    "click>=8.1.0",
+    "pydantic>=2.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24.0",
+    "respx>=0.22.0",
+]
+
+[project.scripts]
+tutgen = "tutorial_gen.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

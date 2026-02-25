@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "tutorial_gen": "./src/tutorial_gen/graph.py:graph"
+  },
+  "env": ".env"
+}
