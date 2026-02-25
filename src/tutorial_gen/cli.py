@@ -59,41 +59,48 @@ async def _run_pipeline(*, dry_run: bool, limit: int) -> None:
     # Full pipeline
     from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-    builder = build_graph()
+    initial_state = {
+        "messages": [],
+        "raw_changelog": "",
+        "new_features": [],
+        "current_feature_index": 0,
+        "research_context": "",
+        "feature_type": "cli",
+        "tutorial_markdown": "",
+        "tutorial_script": "",
+        "tutorial_script_filename": "",
+        "validation_output": "",
+        "validation_passed": False,
+        "fix_attempts": 0,
+        "supervisor_iterations": 0,
+        "processed_features": [],
+        "errors": [],
+    }
+
+    skip_fetch = False
+
+    if limit > 0:
+        from tutorial_gen.nodes.fetch import fetch_changelog
+        from tutorial_gen.nodes.diff import diff_features
+
+        click.echo("Fetching changelog and finding new features...")
+        fetch_result = await fetch_changelog({})
+        diff_result = diff_features({"raw_changelog": fetch_result["raw_changelog"]})
+        all_features = diff_result["new_features"]
+        features = all_features[:limit]
+        click.echo(
+            f"Processing {len(features)} of {len(all_features)} features..."
+        )
+        initial_state["raw_changelog"] = fetch_result["raw_changelog"]
+        initial_state["new_features"] = features
+        skip_fetch = True
+
+    builder = build_graph(skip_fetch=skip_fetch)
 
     async with AsyncSqliteSaver.from_conn_string("tutorials/checkpoints.db") as checkpointer:
         compiled = builder.compile(checkpointer=checkpointer)
 
-        initial_state = {
-            "messages": [],
-            "raw_changelog": "",
-            "latest_release_sha": "",
-            "new_features": [],
-            "current_feature_index": 0,
-            "research_context": "",
-            "feature_type": "cli",
-            "tutorial_markdown": "",
-            "tutorial_script": "",
-            "tutorial_script_filename": "",
-            "validation_output": "",
-            "validation_passed": False,
-            "fix_attempts": 0,
-            "supervisor_iterations": 0,
-            "processed_features": [],
-            "errors": [],
-        }
-
         config = {"configurable": {"thread_id": "tutgen-run"}}
-
-        # Apply limit by patching state after diff
-        if limit > 0:
-            # Run in steps: first fetch+diff, then truncate, then continue
-            click.echo("Fetching changelog and finding new features...")
-
-            # We'll run the full graph and let it process
-            # The limit is applied by truncating new_features after diff
-            # For simplicity, we stream events and show progress
-            click.echo(f"Processing (limit: {limit} features)...")
 
         final_state = await compiled.ainvoke(initial_state, config)
 

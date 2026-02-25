@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import operator
 from typing import Annotated, Literal
 
 from langchain_core.messages import BaseMessage
@@ -48,7 +49,6 @@ class PipelineState(TypedDict):
 
     # Changelog fetching (pre-supervisor phase)
     raw_changelog: str
-    latest_release_sha: str
 
     # Feature processing
     new_features: list[Feature]
@@ -74,5 +74,5 @@ class PipelineState(TypedDict):
     supervisor_iterations: int
 
     # Results tracking
-    processed_features: list[str]
-    errors: list[str]
+    processed_features: Annotated[list[str], operator.add]
+    errors: Annotated[list[str], operator.add]

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Literal
 
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph import END, StateGraph
 
 from tutorial_gen.agents.researcher import researcher_node
@@ -64,13 +63,20 @@ def _advance_feature(state: PipelineState) -> dict:
 # Graph construction
 # ---------------------------------------------------------------------------
 
-def build_graph() -> StateGraph:
-    """Construct the tutorial generation StateGraph."""
+def build_graph(*, skip_fetch: bool = False) -> StateGraph:
+    """Construct the tutorial generation StateGraph.
+
+    Args:
+        skip_fetch: When True, omit fetch_changelog and diff_features nodes
+            and start the graph at route_next_feature.  This is used when the
+            CLI pre-populates new_features (e.g. with --limit).
+    """
     builder = StateGraph(PipelineState)
 
     # -- Pre-supervisor phase ------------------------------------------------
-    builder.add_node("fetch_changelog", fetch_changelog)
-    builder.add_node("diff_features", diff_features)
+    if not skip_fetch:
+        builder.add_node("fetch_changelog", fetch_changelog)
+        builder.add_node("diff_features", diff_features)
 
     # -- Feature loop control ------------------------------------------------
     builder.add_node("route_next_feature", _route_next_feature_node)
@@ -91,9 +97,12 @@ def build_graph() -> StateGraph:
     builder.add_node("advance_feature", _advance_feature)
 
     # -- Edges: pre-supervisor chain -----------------------------------------
-    builder.set_entry_point("fetch_changelog")
-    builder.add_edge("fetch_changelog", "diff_features")
-    builder.add_edge("diff_features", "route_next_feature")
+    if not skip_fetch:
+        builder.set_entry_point("fetch_changelog")
+        builder.add_edge("fetch_changelog", "diff_features")
+        builder.add_edge("diff_features", "route_next_feature")
+    else:
+        builder.set_entry_point("route_next_feature")
 
     # -- Edges: feature routing ----------------------------------------------
     builder.add_conditional_edges(

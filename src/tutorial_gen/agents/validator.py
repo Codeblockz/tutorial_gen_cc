@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import tempfile
 from pathlib import Path
 
@@ -45,10 +46,16 @@ async def validator_node(state: PipelineState) -> dict:
         else:
             cmd = ["bash", script_path]
 
+        sanitized_env = {
+            k: v for k, v in os.environ.items()
+            if k not in {"ANTHROPIC_API_KEY", "GITHUB_TOKEN", "LANGSMITH_API_KEY"}
+        }
+
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            env=sanitized_env,
         )
         stdout, stderr = await asyncio.wait_for(
             proc.communicate(), timeout=SCRIPT_TIMEOUT
