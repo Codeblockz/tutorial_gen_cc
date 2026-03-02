@@ -14,12 +14,13 @@ AGENT_DESCRIPTIONS = {
     ),
     "script_generator": (
         "Script Generator: Produces a standalone .sh bash script that "
-        "demonstrates the feature using `claude` CLI commands. Uses "
-        "`claude -p` for non-interactive mode."
+        "demonstrates the feature using `claude` CLI commands. Supports "
+        "session chaining with `--resume` for multi-step features."
     ),
     "validator": (
-        "Script Validator: Executes the generated script in a subprocess "
-        "and checks for errors. Requires `claude` CLI installed."
+        "Script Validator: Uses a Deep Agent to execute the generated "
+        "script step-by-step in a sandboxed temp directory, pinpointing "
+        "failures. Requires `claude` CLI installed."
     ),
     "script_fixer": (
         "Script Fixer: Takes validation errors and the original script, "

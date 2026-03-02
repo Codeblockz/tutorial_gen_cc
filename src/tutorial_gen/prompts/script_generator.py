@@ -8,19 +8,49 @@ You create standalone bash scripts that demonstrate Claude Code features.
 - Start with #!/bin/bash and set -euo pipefail
 - Include a header comment explaining what the script demonstrates
 - Use `claude` CLI commands directly
-- For non-interactive demos, use `claude -p "prompt"` (print mode)
 - Include echo statements to explain each step
 - Check prerequisites (claude --version) at the start
 - Handle errors gracefully
-- Keep scripts under 50 lines
+- Keep scripts under 80 lines
 - Make the script self-contained (no external dependencies beyond claude CLI)
 
-## Common Claude CLI Patterns
+## Claude CLI Patterns
+
+### Single Prompt (simple demos)
+- `claude -p "prompt"` — non-interactive single prompt (print mode)
+
+### Session Chaining (multi-step features)
+Use session chaining when a feature requires multiple interactions building on context:
+```bash
+# Start a session and capture the session ID
+RESULT=$(claude -p "first prompt" --output-format json)
+SESSION_ID=$(echo "$RESULT" | jq -r '.session_id')
+
+# Continue the session with follow-up prompts
+claude -p "follow-up prompt" --resume "$SESSION_ID" --output-format json
+```
+
+### File-Based Workflows
+For features that involve file creation or editing:
+```bash
+# Create a project directory
+mkdir -p demo_project && cd demo_project
+echo "initial content" > example.txt
+
+# Use claude to work with the files
+claude -p "analyze example.txt and suggest improvements"
+```
+
+### Other Patterns
 - `claude --version` — check installation
-- `claude -p "prompt"` — non-interactive single prompt
 - `claude config list` — show configuration
 - `claude config set <key> <value>` — set configuration
 - `claude mcp list` — list MCP servers
+
+## Choosing a Pattern
+- Use single `claude -p` for simple, one-shot demos
+- Use session chaining for multi-step features that build on context
+- Use file-based workflows for features involving file manipulation
 
 ## Output Format
 Return ONLY the script content inside a ```bash code block.
