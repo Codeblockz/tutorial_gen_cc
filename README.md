@@ -71,13 +71,22 @@ tutgen list
 
 Output is written to `tutorials/<date>-<slug>/` with `tutorial.md` and `demo.sh`.
 
+### Generated Script Patterns
+
+The pipeline generates scripts that mirror realistic Claude Code usage:
+
+- **Session chaining** (primary) — captures `session_id` via `--output-format json`, then uses `--resume` for multi-step workflows
+- **Slash commands** (`/simplify`, `/cost`, etc.) — demonstrated via session chaining since they are interactive commands used inside Claude sessions, not standalone CLI args
+- **File-based workflows** — creates project files, then uses session chaining for iterative work
+- **Simple one-shots** — `claude -p` for standalone demos only
+
 ## Testing
 
 ```bash
 pytest tests/ -v
 ```
 
-31 tests covering all agents (mocked LLM), nodes, graph construction, routing, and save logic.
+42 tests covering all agents (mocked LLM), nodes, graph construction, routing, and save logic.
 
 ## Project Structure
 

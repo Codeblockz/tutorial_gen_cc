@@ -35,7 +35,15 @@ tutgen list
 - Shared utilities go in `src/tutorial_gen/agents/__init__.py` (e.g. `extract_script`)
 - Prompt templates live in `src/tutorial_gen/prompts/` — one file per agent
 - Tests use `pytest-asyncio` with `asyncio_mode = "auto"`
-- The validator subprocess strips sensitive env vars (`ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `LANGSMITH_API_KEY`)
+- The validator uses an allowlist-based env (PATH, HOME, USER, SHELL, TERM, LANG only) — sensitive keys like `ANTHROPIC_API_KEY` are never passed to generated scripts
+
+## Script Generation Patterns
+
+Prompts enforce realistic Claude Code usage in generated tutorials and demo scripts:
+- **Session chaining** is the primary pattern — `--output-format json` to capture `session_id`, then `--resume` for follow-ups
+- **Slash commands** (`/simplify`, `/batch`, `/cost`) are interactive — prompts require they be shown inside sessions via `--resume`, never as standalone CLI args
+- **`claude -p`** one-shots are reserved for simple standalone demos only
+- **No fake output** — scripts must not use `echo` to simulate Claude responses
 
 ## Key Files
 
