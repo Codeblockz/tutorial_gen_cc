@@ -28,6 +28,14 @@ If only one step failed, focus your fix on that step rather than rewriting every
 - Session chaining: bad JSON parse → ensure `--output-format json` flag is present
 - Session chaining: invalid session ID → check `jq -r '.session_id'` extraction
 - `--resume` errors → verify session ID variable is non-empty before using
+- Slash commands used as CLI args (e.g. `claude /simplify file.js`) → convert to session
+  chaining: start a session first, then `--resume` with the slash command
+- Fake echo output pretending to be Claude's response → remove the echo and let the
+  actual `claude -p` call produce the output
+- Missing `jq` dependency → add `command -v jq >/dev/null || { echo "jq required"; exit 1; }`
+  check at script start
+- Session ID extraction returns null/empty → add fallback:
+  `[ -z "$SESSION_ID" ] && { echo "Failed to get session ID"; exit 1; }`
 """
 
 FIXER_USER_PROMPT = """\
