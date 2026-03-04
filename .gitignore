@@ -9,3 +9,5 @@ build/
 *.db
 *.sqlite
 .langgraph/
+tutorials/
+traces/
